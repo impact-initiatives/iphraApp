@@ -1,14 +1,14 @@
- options(warn = -1) # suppress warnings globally
-
  suppressPackageStartupMessages({
    library(shiny)
    # other libraries
  })
 
+phrutils::phr_load_translations(
+ path = system.file("resources", "translations.json", package = "iphraApp")
+)
 
-
- # Placeholder for current language (can later live in session$userData)
- phr_current_lang <- "en"
+# Placeholder for current language (can later live in session$userData)
+phr_current_lang <- "en"
 
 #' The application server-side
 #'
@@ -20,32 +20,20 @@ app_server <- function(input, output, session) {
 
   session$userData$lang <- reactiveVal("en")
 
-  # Pre-warm translations at package load time (best-effort only).
-  # `phrutils` lazily (re-)loads translations on first use via
-  # `get_phr_translations()`/`phr_txt()`, so a failure here must never
-  # prevent the app from loading - it would otherwise surface as an
-  # opaque, unhandled error at `golem::run_dev()`/package-load time.
-  phr_translations <- tryCatch(
-    phrutils::phr_load_translations(),
-    error = function(e) {
-      warning(
-        paste0(
-          "[iphraApp] Failed to pre-warm phrutils translations at load time: ",
-          conditionMessage(e),
-          ". Translations will be loaded lazily on first use instead."
-        ),
-        call. = FALSE
-      )
-      NULL
-    }
-  )
-
-  observeEvent(input$global_language, {
-    phrutils::set_phr_language(
-      input$global_language,
-      session
-    )
+  # Active UI language. All translatable UI (navbar menu, titles, tab
+  # labels, tool tabs) renders from this, so changing it never reloads the
+  # page or touches session state.
+  lang_r <- reactive({
+    lang <- input$global_language
+    if (is.null(lang) || !lang %in% c("en", "fr", "es", "ar")) lang <- "en"
+    # Set here (not only in the observer) so any output that depends on
+    # `lang_r()` and calls `phr_txt()` without `lang` sees the new language.
+    phr_env <- get(".phr_env", envir = asNamespace("phrutils"))
+    phr_env$current_lang <- lang
+    lang
   })
+
+  # Translations are loaded once at package load in `.onLoad()` (R/zzz.R).
 
   volumes <- c(Home = fs::path_home())
 
@@ -73,7 +61,7 @@ app_server <- function(input, output, session) {
 
   # File Menu Observers
   observeEvent(input$new_project_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement new project creation
       showNotification(phrutils::phr_txt("New Project functionality coming soon"), type = "message")
       iphra_message("New Project button clicked (placeholder)", origin = "File Menu")
@@ -87,14 +75,62 @@ app_server <- function(input, output, session) {
     # a no-op and only exists to swallow any legacy click events.
   })
 
+  # Language selector (navbar dropdown): record the choice in
+  # `session$userData$lang`, the project settings and the phrutils
+  # environment. The translated UI re-renders reactively via `lang_r()`.
   observeEvent(input$global_language, {
+    lang <- lang_r()
 
-    phrutils::set_phr_language(
-      input$global_language,
-      session
-    )
+    phrutils::set_phr_language(lang, session)
 
-  })
+    settings <- session$userData$settings
+    if (!is.null(settings)) {
+      settings$language <- lang
+    }
+
+    phr_env <- get(".phr_env", envir = asNamespace("phrutils"))
+    phr_env$current_lang <- lang
+  }, ignoreInit = TRUE)
+
+  output$app_menu <- renderUI(iphra_menu_ui(lang_r()))
+  output$app_title <- renderText(phrutils::phr_txt(
+    "Integrated Public Health Rapid Assessment (IPHRA) App", lang = lang_r()
+  ))
+  output$tab_title_goals <- renderText(
+    phrutils::phr_txt("Goals and Objectives", lang = lang_r())
+  )
+  output$tab_title_tools <- renderText(
+    phrutils::phr_txt("Tool Design", lang = lang_r())
+  )
+  output$tab_title_planning <- renderText(
+    phrutils::phr_txt("Planning and Sampling", lang = lang_r())
+  )
+
+  output$tab_title_import <- renderText(
+    phrutils::phr_txt("Data Import", lang = lang_r(), default = "Data Import")
+  )
+  mod_data_import_server("data_import", lang_r)
+
+  output$tab_title_standardization <- renderText(
+    phrutils::phr_txt("Data Standardization", lang = lang_r(), default = "Data Standardization")
+  )
+  mod_data_standardization_server("data_standardization", lang_r)
+
+  output$tab_title_quality <- renderText(
+    phrutils::phr_txt("Data Monitoring and Quality", lang = lang_r(),
+                      default = "Data Monitoring and Quality")
+  )
+  mod_data_quality_server("data_quality", lang_r)
+
+  output$tab_title_cleaning <- renderText(
+    phrutils::phr_txt("Data Cleaning", lang = lang_r(), default = "Data Cleaning")
+  )
+  mod_data_cleaning_server("data_cleaning", lang_r)
+
+  mod_analysis_quant_server("analysis_quant", lang_r)
+  output$tab_title_analysis_quant <- renderText(
+    phrutils::phr_txt("Quantitative Data Analysis", lang = lang_r(), default = "Quantitative Data Analysis")
+  )
 
   # ---- Quick Save Handler ----
   # The "Save Project" menu item sets `input$save_project_btn` on click. If
@@ -103,7 +139,7 @@ app_server <- function(input, output, session) {
   # without prompting. Otherwise we open the shinyFiles save dialog exactly
   # as "Save Project As..." would, so the user can pick a destination.
   observeEvent(input$save_project_btn, {
-    iphra_try({
+    phrutils::phr_try({
       current_path <- shiny::isolate(session$userData$project$path)
 
       is_writable_dir <- function(p) {
@@ -141,7 +177,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$import_data_type, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement data import dialogs
       showNotification(paste(phrutils::phr_txt("Import"), input$import_data_type, phrutils::phr_txt("functionality coming soon")), type = "message")
       iphra_message(paste("Import data type:", input$import_data_type, "(placeholder)"), origin = "File Menu")
@@ -149,7 +185,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$project_properties_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement project properties dialog
       showNotification(phrutils::phr_txt("Project Properties functionality coming soon"), type = "message")
       iphra_message("Project Properties button clicked (placeholder)", origin = "File Menu")
@@ -157,7 +193,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$exit_app_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement exit confirmation
       showNotification(phrutils::phr_txt("Exit functionality coming soon - close browser tab to exit"), type = "message")
       iphra_message("Exit button clicked (placeholder)", origin = "File Menu")
@@ -166,7 +202,7 @@ app_server <- function(input, output, session) {
 
   # Edit Menu Observers
   observeEvent(input$undo_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement undo functionality
       showNotification(phrutils::phr_txt("Undo functionality coming soon"), type = "message")
       iphra_message("Undo button clicked (placeholder)", origin = "Edit Menu")
@@ -174,7 +210,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$redo_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement redo functionality
       showNotification(phrutils::phr_txt("Redo functionality coming soon"), type = "message")
       iphra_message("Redo button clicked (placeholder)", origin = "Edit Menu")
@@ -182,7 +218,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$find_replace_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement find and replace dialog
       showNotification(phrutils::phr_txt("Find and Replace functionality coming soon"), type = "message")
       iphra_message("Find and Replace button clicked (placeholder)", origin = "Edit Menu")
@@ -190,7 +226,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$clear_all_data_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement clear all data with confirmation
       showNotification(phrutils::phr_txt("Clear All Data functionality coming soon"), type = "warning")
       iphra_message("Clear All Data button clicked (placeholder)", origin = "Edit Menu")
@@ -198,7 +234,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$preferences_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement preferences dialog
       showNotification(phrutils::phr_txt("Preferences functionality coming soon"), type = "message")
       iphra_message("Preferences button clicked (placeholder)", origin = "Edit Menu")
@@ -206,17 +242,16 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$debug_toggle, {
-    iphra_try({
-      # Show Debug Console modal
-      showModal(mod_debug_console_ui("debug_console"))
-      mod_debug_console_server("debug_console", parent_session = session)
-      iphra_message("Debug Console opened", origin = "Edit Menu")
-    }, on_error = "warn", origin = "Edit Menu: Debug Console")
+    phrutils::phr_try({
+      showModal(mod_log_viewer_ui("log_viewer"))
+      iphra_message("Debug Console opened", origin = "File Menu")
+    }, on_error = "warn", origin = "File Menu: Debug Console")
   })
+  mod_log_viewer_server("log_viewer", open = function() input$debug_toggle)
 
   # View Menu Observers
   observeEvent(input$toggle_sidebar_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement sidebar toggle
       showNotification(phrutils::phr_txt("Toggle Sidebar functionality coming soon"), type = "message")
       iphra_message("Toggle Sidebar button clicked (placeholder)", origin = "View Menu")
@@ -224,7 +259,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$toggle_status_bar_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement status bar toggle
       showNotification(phrutils::phr_txt("Toggle Status Bar functionality coming soon"), type = "message")
       iphra_message("Toggle Status Bar button clicked (placeholder)", origin = "View Menu")
@@ -232,7 +267,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$theme_select, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement theme switching
       theme <- input$theme_select
       showNotification(paste(phrutils::phr_txt("Theme:"), theme, phrutils::phr_txt("(coming soon)")), type = "message")
@@ -242,7 +277,7 @@ app_server <- function(input, output, session) {
 
   # Export Menu Observers
   observeEvent(input$export_doc, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement document export
       doc_type <- input$export_doc
       showNotification(paste(phrutils::phr_txt("Export"), doc_type, phrutils::phr_txt("coming soon")), type = "message")
@@ -251,7 +286,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_data, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement data export
       data_type <- input$export_data
       showNotification(paste(phrutils::phr_txt("Export"), data_type, phrutils::phr_txt("data coming soon")), type = "message")
@@ -260,7 +295,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_analysis, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement analysis export
       analysis_type <- input$export_analysis
       showNotification(paste(phrutils::phr_txt("Export"), analysis_type, phrutils::phr_txt("analysis coming soon")), type = "message")
@@ -269,7 +304,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_ppt, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement PPT export
       showNotification(phrutils::phr_txt("PowerPoint export coming soon"), type = "message")
       iphra_message("Export PPT button clicked (placeholder)", origin = "Export Menu")
@@ -277,7 +312,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_all_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement export all
       showNotification(phrutils::phr_txt("Export All functionality coming soon"), type = "message")
       iphra_message("Export All button clicked (placeholder)", origin = "Export Menu")
@@ -285,7 +320,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$export_format, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Implement export format selection
       format <- input$export_format
       showNotification(paste(phrutils::phr_txt("Export format set to:"), format), type = "message")
@@ -295,7 +330,7 @@ app_server <- function(input, output, session) {
 
   # Help Menu Observers
   observeEvent(input$documentation_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Open documentation
       showNotification(phrutils::phr_txt("Documentation coming soon"), type = "message")
       iphra_message("Documentation button clicked (placeholder)", origin = "Help Menu")
@@ -303,7 +338,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$tutorials_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Open tutorials
       showNotification(phrutils::phr_txt("Tutorials coming soon"), type = "message")
       iphra_message("Tutorials button clicked (placeholder)", origin = "Help Menu")
@@ -311,7 +346,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$keyboard_shortcuts_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Show keyboard shortcuts modal
       showNotification(phrutils::phr_txt("Keyboard Shortcuts coming soon"), type = "message")
       iphra_message("Keyboard Shortcuts button clicked (placeholder)", origin = "Help Menu")
@@ -319,7 +354,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$report_issue_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Open issue reporting dialog or link
       showNotification(phrutils::phr_txt("Report Issue functionality coming soon"), type = "message")
       iphra_message("Report Issue button clicked (placeholder)", origin = "Help Menu")
@@ -327,7 +362,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$check_updates_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # TODO: Check for updates
       showNotification(phrutils::phr_txt("Check for Updates functionality coming soon"), type = "message")
       iphra_message("Check Updates button clicked (placeholder)", origin = "Help Menu")
@@ -335,7 +370,7 @@ app_server <- function(input, output, session) {
   })
 
   observeEvent(input$about_btn, {
-    iphra_try({
+    phrutils::phr_try({
       # Show about dialog
       showModal(modalDialog(
         title = phrutils::phr_txt("About IPHRA"),
@@ -365,17 +400,29 @@ app_server <- function(input, output, session) {
   # GLOBAL ####
 
   # ---- Initialize Session State ----
-  iphra_session <- init_session(session, project_name = "IPHRA")
+  iphra_echo_phr_notifications()
+  iphra_check_phr_api()
 
-  set_module(module_name = "protocol",
-             module_object = IPHRAProtocol$new(
-               assessment_title = "IPHRA",
-               country_name = "TBD",
-               month_year = "2026-01-01"
+  iphra_session <- iphra_startup_guard(
+    init_session(session, project_name = "IPHRA"),
+    stage = "init_session", session = session
+  )
+
+  iphra_startup_guard(
+    set_module(module_name = "protocol",
+               module_object = IPHRAProtocol$new(
+                 assessment_title = "IPHRA",
+                 country_name = "TBD",
+                 month_year = "2026-01-01"
                ),
-             session = session)
+               session = session),
+    stage = "IPHRAProtocol$new / set_module", session = session
+  )
 
   protocol_r <- phr_get_module_reactive("protocol", session)
+
+  iphra_workflow_status_server(input, output, session, iphra_session, lang_r)
+
 
 
   # ────────────────────────────────────────────────────────────────────────────
@@ -474,7 +521,7 @@ app_server <- function(input, output, session) {
 
 
   # NOTE: `set_module()` above registers the protocol's reactive
-  # "version" signal (`session$userData$modules_version[["protocol"]]`).
+  # "version" signal (`phr_session$get_module_signal("protocol")`).
   # Any code that mutates the protocol object (e.g. `protocol$add_tools()`)
   # must call `phr_touch_module("protocol", session)` afterwards so
   # dependent modules re-evaluate. Read the protocol reactively via
@@ -489,7 +536,8 @@ app_server <- function(input, output, session) {
 
   # TOOLS ####
 
-  mod_tools_master_server("tools_master")
+  mod_tools_master_server("tools_master", active_tab = shiny::reactive(input$tool_tabs))
+  mod_tools_preview_server("tools_preview", active_tab = shiny::reactive(input$tool_tabs))
 
   mod_tools_household_server("tools_household")
 
@@ -518,9 +566,27 @@ app_server <- function(input, output, session) {
 
   # TOOLs TAB ####
 
+  # Only rebuild the tabset when the set of tools (or language) changes, not
+  # on every protocol touch (e.g. each drag-and-drop), which would reset the UI.
+  tool_flags_rv <- reactiveVal(NULL)
+  observe({
+    protocol <- protocol_r()
+    flags <- vapply(
+      c(".tool_household_iphra", ".tool_community_kii", ".tool_community_observation",
+        ".tool_fsl_provider_kii", ".tool_market_kii", ".tool_crops_livestock_observation",
+        ".tool_health_facility_kii", ".tool_health_facility_observation",
+        ".tool_nutrition_facility_kii", ".tool_wash_provider_kii",
+        ".tool_water_point_observation", ".tool_latrine_observation"),
+      function(f) isTRUE(protocol[[f]]), logical(1)
+    )
+    if (!identical(isolate(tool_flags_rv()), flags)) tool_flags_rv(flags)
+  })
+
   output$tool_tabs <- renderUI({
 
-    protocol <- protocol_r()
+    lang_r()  # re-render tab titles when the language changes
+    tool_flags_rv()
+    protocol <- isolate(protocol_r())
 
     tabs <- list()
 
@@ -530,6 +596,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Household Survey"),
+            value = "tool_household_iphra_v2",
             mod_tools_household_ui("tools_household")
           )
         )
@@ -542,6 +609,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Community Key Informant"),
+            value = "tool_kii_community_iphra_v2",
             mod_tools_community_kii_ui("tools_community_kii")
           )
         )
@@ -554,6 +622,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Community Observation"),
+            value = "tool_obs_community_iphra_v2",
             mod_tools_community_obs_ui("tools_community_obs")
           )
         )
@@ -566,6 +635,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("FSL Provider Key Informant"),
+            value = "tool_kii_fsl_service_provider_iphra_v2",
             mod_tools_fsl_kii_ui("tools_fsl_kii")
           )
         )
@@ -578,6 +648,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Market Vendor Key Informant"),
+            value = "tool_kii_markets_iphra_v2",
             mod_tools_market_vendor_kii_ui("tools_market_vendor_kii")
           )
         )
@@ -590,6 +661,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Crop and Livestock Observation"),
+            value = "tool_obs_crop_livestock_iphra_v1",
             mod_tools_crop_livestock_obs_ui("tools_crop_livestock_obs")
           )
         )
@@ -602,6 +674,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Health Facility Key Informant"),
+            value = "tool_kii_health_service_provider_iphra_v2",
             mod_tools_health_kii_ui("tools_health_kii")
           )
         )
@@ -614,6 +687,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Health Facility Observation"),
+            value = "tool_obs_health_facility_iphra_v2",
             mod_tools_health_obs_ui("tools_health_obs")
           )
         )
@@ -626,6 +700,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Nutrition Facility Key Informant"),
+            value = "tool_kii_nutrition_service_provider_iphra_v2",
             mod_tools_nutrition_kii_ui("tools_nutrition_kii")
           )
         )
@@ -638,6 +713,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("WASH Provider Key Informant"),
+            value = "tool_kii_wash_service_provider_iphra_v2",
             mod_tools_wash_kii_ui("tools_wash_kii")
           )
         )
@@ -650,6 +726,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Water Point Observation"),
+            value = "tool_obs_water_point_iphra_v2",
             mod_tools_water_point_obs_ui("tools_water_point_obs")
           )
         )
@@ -662,6 +739,7 @@ app_server <- function(input, output, session) {
         list(
           tabPanel(
             phrutils::phr_txt("Latrine Observation"),
+            value = "tool_obs_latrine_iphra_v2",
             mod_tools_latrine_obs_ui("tools_latrine_obs")
           )
         )
@@ -671,7 +749,7 @@ app_server <- function(input, output, session) {
     do.call(
       tabsetPanel,
       c(
-        list(id = "tool_tabs", selected = selected_tool_tab()),
+        list(id = "tool_tabs", selected = isolate(selected_tool_tab())),
         tabs
       )
     )
@@ -694,7 +772,7 @@ app_server <- function(input, output, session) {
   # writes the current session state to a `.iphra` file at that path via
   # iphra_save_project_file().
   observeEvent(input$save_project, {
-    iphra_try({
+    phrutils::phr_try({
       save_path <- shinyFiles::parseSavePath(
         volumes,
         input$save_project
@@ -737,7 +815,7 @@ app_server <- function(input, output, session) {
   # column pointing to the uploaded copy; iphra_load_project_file() reads
   # that copy and reinitializes the current session's serializable state.
   observeEvent(input$load_project_file, {
-    iphra_try({
+    phrutils::phr_try({
       req(input$load_project_file)
 
       iphra_message(

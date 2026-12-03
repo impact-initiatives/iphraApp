@@ -11,10 +11,13 @@ License: What license is it under?
 Imports: 
     config,
     DT,
+    leaflet,
     dplyr,
     fs,
     glue,
     golem,
+    htmltools,
+    htmlwidgets,
     jsonlite,
     phr,
     phrutils,
@@ -23,13 +26,16 @@ Imports:
     readxl,
     rhandsontable,
     rlang,
+    sf,
     shiny,
     shinyBS,
     shinyFiles,
     shinydashboard,
     shinyjs,
+    shinyWidgets,
     sortable,
-    writexl
+    writexl,
+    zip
 Remotes:
     impact-initiatives/public_health_resources,
     impact-initiatives/phrutils
