@@ -15,47 +15,23 @@ mod_tools_nutrition_kii_ui <- function(id) {
       condition = "output.tool_present == 'true'",
       ns = ns,
       shiny::fluidRow(
-        shinydashboard::box(
-          title = "Nutrition Facility Key Informant Tool - Presets",
-          width = 12,
-          shiny::actionButton(ns("preset_obj_match"), "Match Objectives"),
-          shiny::actionButton(ns("preset_core"), "Core Tool"),
-          shiny::actionButton(ns("preset_full"), "Full Tool"),
-          shiny::actionButton(ns("export_tool"), "Export Health Facility KII Tool", class = "btn-success"),
-        )
+        shiny::column(4, shiny::uiOutput(ns("sector_filter_ui"))),
+        shiny::column(4, shiny::uiOutput(ns("pillar_filter_ui"))),
+        shiny::column(4, shiny::uiOutput(ns("subpillar_filter_ui")))
       ),
       shiny::fluidRow(
         shiny::column(
-          4,
-          shiny::uiOutput(ns("sector_filter_ui"))
-        ),
-        shiny::column(
-          4,
-          shiny::uiOutput(ns("pillar_filter_ui"))
-        ),
-        shiny::column(
-          4,
-          shiny::uiOutput(ns("subpillar_filter_ui"))
-        ),
-      ),
-      shiny::br(),
-      shiny::fluidRow(
-        shiny::column(
-          4,
-          shiny::uiOutput(ns("available_ui"))
-        ),
-        shiny::column(
-          4,
-          shiny::uiOutput(ns("selected_ui"))
-        ),
-        shiny::column(
-          4,
+          2,
           shinydashboard::box(
-            title = "Summary of Selected Indicators",
+            title = "Presets",
             width = 12,
-            shiny::tableOutput(ns("summary_table"))
+            shiny::actionButton(ns("preset_obj_match"), "Match Objectives", class = "iphra-preset-btn"),
+            shiny::actionButton(ns("preset_core"), "Core Tool", class = "iphra-preset-btn"),
+            shiny::actionButton(ns("preset_full"), "Full Tool", class = "iphra-preset-btn")
           )
-        )
+        ),
+        shiny::column(5, shiny::uiOutput(ns("available_ui"))),
+        shiny::column(5, shiny::uiOutput(ns("selected_ui")))
       )
     )
 
@@ -86,42 +62,13 @@ mod_tools_nutrition_kii_server <- function(id){
 
     })
 
-    filtered_pillars_r <- reactive({
-
-      req(input$sector_filter)
-
-      objective_filters_r() |>
-        dplyr::filter(sector %in% input$sector_filter)
-
-    })
-
-    filtered_subpillars_r <- reactive({
-
-      req(input$pillar_filter)
-
-      filtered_pillars_r() |>
-        dplyr::filter(pillar %in% input$pillar_filter)
-
-    })
-
-    filtered_available_indicators <- reactive({
-
-      req(input$subpillar_filter)
-
-      selected_objectives <-
-        filtered_subpillars_r() |>
-        dplyr::filter(
-          sub_pillar %in% input$subpillar_filter
-        ) |>
-        dplyr::pull(objective_code) |>
-        unique()
-
-      all_indicators() |>
-        dplyr::filter(
-          objective_code %in% selected_objectives
-        )
-
-    })
+    filters <- iphra_tool_filters_server(
+      input, output, session,
+      protocol_r = protocol_r,
+      role = "tool_kii_nutrition_service_provider_iphra_v2",
+      all_indicators_fn = function() all_indicators()
+    )
+    filtered_available_indicators <- filters$available
 
     #OUTPUTS ####
 
@@ -161,44 +108,9 @@ mod_tools_nutrition_kii_server <- function(id){
       inds <- all_indicators()
       sel  <- selected()
 
-      inds[inds$indicator_name %in% sel, ]
+      inds[inds$indicator_code %in% sel, ]
     })
 
-    output$sector_filter_ui <- renderUI({
-
-      selectInput(
-        ns("sector_filter"),
-        "Sector",
-        choices = sort(unique(objective_filters_r()$sector)),
-        selected = sector_selected(),
-        multiple = TRUE
-      )
-
-    })
-
-    output$pillar_filter_ui <- renderUI({
-
-      selectInput(
-        ns("pillar_filter"),
-        "Pillar",
-        choices = sort(unique(filtered_pillars_r()$pillar)),
-        selected = pillar_selected(),
-        multiple = TRUE
-      )
-
-    })
-
-    output$subpillar_filter_ui <- renderUI({
-
-      selectInput(
-        ns("subpillar_filter"),
-        "Sub-Pillar",
-        choices = sort(unique(filtered_subpillars_r()$sub_pillar)),
-        selected = subpillar_selected(),
-        multiple = TRUE
-      )
-
-    })
 
 
     # ---- UI for available list ----
@@ -208,7 +120,7 @@ mod_tools_nutrition_kii_server <- function(id){
 
       sortable::rank_list(
         text = "Available Indicators",
-        labels = setdiff(labels$indicator_name, selected()),
+        labels = unique(labels$indicator_name[!labels$indicator_code %in% selected()]),
         input_id = ns("available"),
         options = sortable::sortable_options(group = ns("indicators"))
       )
@@ -216,9 +128,11 @@ mod_tools_nutrition_kii_server <- function(id){
 
     # ---- UI for selected list
     output$selected_ui <- shiny::renderUI({
+      inds <- all_indicators()
+
       sortable::rank_list(
         text = "Selected Indicators (drag to reorder)",
-        labels = selected(),
+        labels = inds$indicator_name[match(selected(), inds$indicator_code)],
         input_id = ns("selected"),
         options = sortable::sortable_options(group = ns("indicators"))
       )
@@ -236,7 +150,7 @@ mod_tools_nutrition_kii_server <- function(id){
 
       if (nrow(sel_df) == 0) return(empty)
 
-      survey <- protocol_r()$tools$tool_kii_nutrition_service_provider_iphra_v2$revised_survey
+      survey <- iphra_tool_field(protocol_r()$tools[["tool_kii_nutrition_service_provider_iphra_v2"]], "revised_survey")
       if (is.null(survey) || !is.data.frame(survey) || nrow(survey) == 0 ||
           !all(c("indicator_code", "time_seconds") %in% names(survey))) {
         return(empty)
@@ -276,12 +190,12 @@ mod_tools_nutrition_kii_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_kii_nutrition_service_provider_iphra_v2",
-                       member = "selected_sectors",
+                       member = "..selected_sectors",
                        value = input$sector_filter)
 
       protocol_r()$set(field = "tools",
                        role = "tool_kii_nutrition_service_provider_iphra_v2",
-                       member = "available_sectors",
+                       member = "..available_sectors",
                        value = sort(unique(objective_filters_r()$sector)))
 
     })
@@ -291,12 +205,12 @@ mod_tools_nutrition_kii_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_kii_nutrition_service_provider_iphra_v2",
-                       member = "selected_pillars",
+                       member = "..selected_pillars",
                        value = input$pillar_filter)
 
       protocol_r()$set(field = "tools",
                        role = "tool_kii_nutrition_service_provider_iphra_v2",
-                       member = "available_pillars",
+                       member = "..available_pillars",
                        value = sort(unique(objective_filters_r()$pillar)))
     })
 
@@ -305,12 +219,12 @@ mod_tools_nutrition_kii_server <- function(id){
 
       protocol_r()$set(field = "tools",
                        role = "tool_kii_nutrition_service_provider_iphra_v2",
-                       member = "selected_subpillars",
+                       member = "..selected_subpillars",
                        value = input$subpillar_filter)
 
       protocol_r()$set(field = "tools",
                        role = "tool_kii_nutrition_service_provider_iphra_v2",
-                       member = "available_subpillars",
+                       member = "..available_subpillars",
                        value = sort(unique(objective_filters_r()$sub_pillar)))
     })
 
@@ -324,36 +238,12 @@ mod_tools_nutrition_kii_server <- function(id){
       tool  <- proto$tools[["tool_kii_nutrition_service_provider_iphra_v2"]]
       if (is.null(tool)) return()
 
-      sectors <- tool$selected_sectors %||% character(0)
-      pillars <- tool$selected_pillars %||% character(0)
-      subs <- tool$selected_subpillars %||% character(0)
+      filters$restore()
 
-      updateSelectInput(
-        session,
-        "sector_filter",
-        selected = sectors
-      )
-
-      updateSelectInput(
-        session,
-        "pillar_filter",
-        selected = pillars
-      )
-
-      updateSelectInput(
-        session,
-        "subpillar_filter",
-        selected = subs
-      )
-
-      sector_selected(as.character(tool$selected_sectors %||% character(0)))
-      pillar_selected(as.character(tool$selected_pillars %||% character(0)))
-      subpillar_selected(as.character(tool$selected_subpillars %||% character(0)))
-
-      codes <- as.character(tool$selected_indicator_codes %||% character(0))
+      codes <- as.character(iphra_tool_field(tool, "selected_indicator_codes") %||% character(0))
       if (length(codes) > 0) {
         bank <- isolate(all_indicators())
-        selected(as.character(bank$indicator_name[bank$indicator_code %in% codes]))
+        selected(codes)
       }
     }, ignoreInit = TRUE)
 
@@ -389,17 +279,24 @@ mod_tools_nutrition_kii_server <- function(id){
     }, ignoreNULL = FALSE)
 
     # ---- Keep Tool in sync with selected
-    observeEvent(input$selected, {
+    selected_input_d <- shiny::debounce(shiny::reactive(input$selected), 300)
+    sync_state <- new.env()
+    observeEvent(selected_input_d(), {
       phrutils::phr_try({
 
-        selected(as.character(input$selected))
+        inds <- all_indicators()
+        codes <- as.character(inds$indicator_code[match(as.character(selected_input_d()), inds$indicator_name)])
+        codes <- codes[!is.na(codes)]
+        if (identical(codes, sync_state$codes)) return(NULL)
+        sync_state$codes <- codes
+        selected(codes)
 
         indicators_selected <- selected_indicators()
 
         tool <- protocol_r()$tools[["tool_kii_nutrition_service_provider_iphra_v2"]]
         if (!is.null(tool)) {
           tool$set(
-            field = "selected_indicator_codes",
+            field = "..selected_indicator_codes",
             value = as.character(indicators_selected$indicator_code)
           )
         }
@@ -415,7 +312,7 @@ mod_tools_nutrition_kii_server <- function(id){
         phrutils::phr_message(
           paste0(
             phrutils::phr_txt("Selection synchronized with: "),
-            paste(input$selected, collapse = ", ")
+            paste(selected_input_d(), collapse = ", ")
           ),
           origin = phrutils::phr_txt("Nutrition Facility KII Tool: Selection Sync")
         )
@@ -583,74 +480,6 @@ mod_tools_nutrition_kii_server <- function(id){
       hint = phrutils::phr_txt("Ensure all_indicators_obs object is properly defined in the environment.")
       )
     })
-
-    # ---- Export Tool ----
-    #
-    # The Export button opens a modal that lets the user save an Excel
-    # workbook containing the household tool's `revised_survey`,
-    # `revised_choices` and `revised_settings` data frames as three sheets.
-    # The actual file writing happens through a `downloadHandler` (which
-    # is what shows the browser's native "save as" dialog); the modal is
-    # only used to surface that download link because the UI-side control
-    # is an `actionButton`, not a `downloadButton`.
-    observeEvent(input$export_tool, {
-      phrutils::phr_try({
-        if (!isTRUE(protocol_r()$.tool_nutrition_facility_kii)) {
-          shiny::showModal(shiny::modalDialog(
-            title = phrutils::phr_txt("Export Nutrition Facility KII Tool"),
-            phrutils::phr_txt("The Nutrition Facility KII tool has not been added to the protocol yet. Please add it from the Tool Design page before exporting."),
-            footer = shiny::modalButton(phrutils::phr_txt("Close")),
-            easyClose = TRUE
-          ))
-          return(NULL)
-        }
-
-        shiny::showModal(shiny::modalDialog(
-          title = phrutils::phr_txt("Export Nutrition Facility KII Tool"),
-          shiny::tagList(
-            shiny::p(phrutils::phr_txt("Click below to save the Nutrition Facility KII tool as an Excel workbook with three sheets: revised_survey, revised_choices, and revised_settings.")),
-            shiny::downloadButton(ns("download_tool"),
-                                  label = phrutils::phr_txt("Download Excel"),
-                                  class = "btn-success")
-          ),
-          footer = shiny::modalButton(phrutils::phr_txt("Cancel")),
-          easyClose = TRUE
-        ))
-      },
-      on_error = "warn",
-      origin = phrutils::phr_txt("Nutrition Facility KII Tool: Export"),
-      hint = phrutils::phr_txt("Ensure the Nutrition Facility KII tool has been added to the protocol and exposes revised_survey / revised_choices / revised_settings.")
-      )
-    })
-
-    output$download_tool <- shiny::downloadHandler(
-      filename = function() {
-        paste0("tool_kii_nutrition_service_provider_iphra_v2",
-               format(Sys.time(), "%Y%m%d_%H%M%S"), ".xlsx")
-      },
-      content = function(file) {
-        safe_df <- function(x) {
-          tryCatch({
-            if (is.null(x)) return(data.frame())
-            if (is.data.frame(x)) return(x)
-            as.data.frame(x)
-          }, error = function(e) data.frame())
-        }
-
-        sheets <- list(
-          survey   = safe_df(protocol_r()$tools$tool_kii_nutrition_service_provider_iphra_v2$revised_survey),
-          choices  = safe_df(protocol_r()$tools$tool_kii_nutrition_service_provider_iphra_v2$revised_choices),
-          settings = safe_df(protocol_r()$tools$tool_kii_nutrition_service_provider_iphra_v2$revised_settings)
-        )
-
-        writexl::write_xlsx(sheets, path = file)
-
-        phrutils::phr_message(
-          phrutils::phr_txt("Nutrition Facility KII tool exported to Excel."),
-          origin = phrutils::phr_txt("Nutrition Facility KII Tool: Export")
-        )
-      }
-    )
 
   })
 

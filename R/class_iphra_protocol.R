@@ -235,7 +235,7 @@ IPHRAProtocol <- R6::R6Class(
               t
             } else {
               phrutils::phr_warning(
-                message = glue::glue(
+                message = private$..phr_txt(
                   "XLSForm file not found for '{tool_name}': {xlsx_file}. Creating empty tool."
                 ),
                 origin = "IPHRAProtocol$add_tools"
@@ -245,9 +245,13 @@ IPHRAProtocol <- R6::R6Class(
           }
 
           if (is.null(self$tools)) {
-            self$tools <- list()
+
+            self$set(field = "tools", value = list())
+
           }
-          self$tools[[tool_name]] <- tool
+
+          self$set(field = "tools", role = tool_name, value = tool)
+          # self$tools[[tool_name]] <- tool
           private$..touch()
           phrutils::phr_message(
             glue::glue("IPHRA tool '{tool_name}' added."),
@@ -295,7 +299,7 @@ IPHRAProtocol <- R6::R6Class(
           date_obj <- tryCatch(
             as.Date(recall_date),
             error = function(e) {
-              phr_error(
+              phrutils::phr_error(
                 message = glue::glue(
                   "recall_date could not be coerced to a Date: {conditionMessage(e)}"
                 ),
@@ -353,8 +357,12 @@ IPHRAProtocol <- R6::R6Class(
             sv
           }
 
-          tool$survey <- .update_recall_in_survey(tool$survey)
-          tool$revised_survey <- .update_recall_in_survey(tool$revised_survey)
+          for (fld in c("..survey", "..revised_survey")) {
+            tool$set(
+              field = fld,
+              value = .update_recall_in_survey(tool$get(field = fld))
+            )
+          }
 
           private$..touch()
           phrutils::phr_message(
@@ -1572,6 +1580,19 @@ IPHRAProtocol <- R6::R6Class(
   ),
 
   private = list(
+    # Fields reachable via get()/set()/call() beyond the phr defaults.
+    ..additional_get_fields = function() {
+      super$..additional_get_fields()
+    },
+
+    ..additional_set_fields = function() {
+      super$..additional_set_fields()
+    },
+
+    ..additional_call_fields = function() {
+      super$..additional_call_fields()
+    },
+
     # Named list: tool_name -> list(class = <class_name>, file = <xlsx_filename>)
     ..iphra_tools = list(
       tool_household_iphra_v2 = list(
