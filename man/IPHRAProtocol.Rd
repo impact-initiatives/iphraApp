@@ -54,18 +54,18 @@ generation.
   \item{\code{.tool_latrine_observation}}{Logical flag indicating if a latrine observation tool is registered.}
   \item{\code{.tool_water_point_observation}}{Logical flag indicating if a water point observation tool is registered.}
   \item{\code{.ind_ecfies}}{Logical flag indicating if ECFIES indicator (10801) is included.}
-  \item{\code{.ind_iycfe}}{Logical flag indicating if IYCF-E indicator (10802) is included.}
-  \item{\code{.ind_measles_vaccination}}{Logical flag indicating if measles vaccination indicator (14304) is included.}
+  \item{\code{.ind_iycfe}}{Logical flag indicating if IYCF-E indicator (10901) is included.}
+  \item{\code{.ind_measles_vaccination}}{Logical flag indicating if measles vaccination indicator (14704) is included.}
   \item{\code{.ind_muac_children}}{Logical flag indicating if MUAC children indicator (10701) is included.}
   \item{\code{.ind_muac_women}}{Logical flag indicating if MUAC women indicator (10702) is included.}
-  \item{\code{.ind_vitamin_a_coverage}}{Logical flag indicating if vitamin A coverage indicator (14305) is included.}
+  \item{\code{.ind_vitamin_a_coverage}}{Logical flag indicating if vitamin A coverage indicator (14705) is included.}
   \item{\code{.ind_mortality}}{Logical flag indicating if mortality indicators (10501, 10502) are included.}
-  \item{\code{.ind_fcs}}{Logical flag indicating if FCS indicator (11205) is included.}
-  \item{\code{.ind_rcsi}}{Logical flag indicating if rCSI indicator (11202) is included.}
-  \item{\code{.ind_hhs}}{Logical flag indicating if HHS indicator (11201) is included.}
-  \item{\code{.ind_lcsi}}{Logical flag indicating if LCSI indicator (12301) is included.}
-  \item{\code{.ind_hwise}}{Logical flag indicating if HWISE indicator (11701) is included.}
-  \item{\code{.ind_lppd}}{Logical flag indicating if LPPD indicator (10901) is included.}
+  \item{\code{.ind_fcs}}{Logical flag indicating if FCS indicator (11502) is included.}
+  \item{\code{.ind_rcsi}}{Logical flag indicating if rCSI indicator (11402) is included.}
+  \item{\code{.ind_hhs}}{Logical flag indicating if HHS indicator (11401) is included.}
+  \item{\code{.ind_lcsi}}{Logical flag indicating if LCSI indicator (12701) is included.}
+  \item{\code{.ind_hwise}}{Logical flag indicating if HWISE indicator (12001) is included.}
+  \item{\code{.ind_lppd}}{Logical flag indicating if LPPD indicator (11001) is included.}
   \item{\code{.tools_table_df}}{Data frame summarizing registered tools with sampling methods and sample sizes.}
   \item{\code{.sample_table_df}}{Data frame of the nested sample table.}
   \item{\code{.pillars_table_df}}{Data frame of framework pillars.}
@@ -132,29 +132,29 @@ protocol$.tools_table_df
 
     \item{\code{.ind_ecfies}}{Logical flag indicating if ECFIES indicator (10801) is included.}
 
-    \item{\code{.ind_iycfe}}{Logical flag indicating if IYCF-E indicator (10802) is included.}
+    \item{\code{.ind_iycfe}}{Logical flag indicating if IYCF-E indicator (10901) is included.}
 
-    \item{\code{.ind_measles_vaccination}}{Logical flag indicating if measles vaccination indicator (14304) is included.}
+    \item{\code{.ind_measles_vaccination}}{Logical flag indicating if measles vaccination indicator (14704) is included.}
 
     \item{\code{.ind_muac_children}}{Logical flag indicating if MUAC children indicator (10701) is included.}
 
     \item{\code{.ind_muac_women}}{Logical flag indicating if MUAC women indicator (10702) is included.}
 
-    \item{\code{.ind_vitamin_a_coverage}}{Logical flag indicating if vitamin A coverage indicator (14305) is included.}
+    \item{\code{.ind_vitamin_a_coverage}}{Logical flag indicating if vitamin A coverage indicator (14705) is included.}
 
     \item{\code{.ind_mortality}}{Logical flag indicating if mortality indicators (10501, 10502) are included.}
 
-    \item{\code{.ind_fcs}}{Logical flag indicating if FCS indicator (11205) is included.}
+    \item{\code{.ind_fcs}}{Logical flag indicating if FCS indicator (11502) is included.}
 
-    \item{\code{.ind_rcsi}}{Logical flag indicating if rCSI indicator (11202) is included.}
+    \item{\code{.ind_rcsi}}{Logical flag indicating if rCSI indicator (11402) is included.}
 
-    \item{\code{.ind_hhs}}{Logical flag indicating if HHS indicator (11201) is included.}
+    \item{\code{.ind_hhs}}{Logical flag indicating if HHS indicator (11401) is included.}
 
-    \item{\code{.ind_lcsi}}{Logical flag indicating if LCSI indicator (12301) is included.}
+    \item{\code{.ind_lcsi}}{Logical flag indicating if LCSI indicator (12701) is included.}
 
-    \item{\code{.ind_hwise}}{Logical flag indicating if HWISE indicator (11701) is included.}
+    \item{\code{.ind_hwise}}{Logical flag indicating if HWISE indicator (12001) is included.}
 
-    \item{\code{.ind_lppd}}{Logical flag indicating if LPPD indicator (10901) is included.}
+    \item{\code{.ind_lppd}}{Logical flag indicating if LPPD indicator (11001) is included.}
 
     \item{\code{.tool_community_observation}}{Logical flag indicating if a community observation tool is registered.}
 
@@ -219,7 +219,6 @@ protocol$.tools_table_df
   <li><span class="pkg-link" data-pkg="phr" data-topic="Asset" data-id="set"><a href='../../phr/html/Asset.html#method-Asset-set'><code>phr::Asset$set()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="phr" data-topic="Asset" data-id="sync_state"><a href='../../phr/html/Asset.html#method-Asset-sync_state'><code>phr::Asset$sync_state()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="phr" data-topic="Document" data-id="generate_quarto_doc"><a href='../../phr/html/Document.html#method-Document-generate_quarto_doc'><code>phr::Document$generate_quarto_doc()</code></a></span></li>
-  <li><span class="pkg-link" data-pkg="phr" data-topic="Document" data-id="generate_quarto_ppt"><a href='../../phr/html/Document.html#method-Document-generate_quarto_ppt'><code>phr::Document$generate_quarto_ppt()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="phr" data-topic="Protocol" data-id="get_dap_table"><a href='../../phr/html/Protocol.html#method-Protocol-get_dap_table'><code>phr::Protocol$get_dap_table()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="phr" data-topic="Protocol" data-id="get_issues"><a href='../../phr/html/Protocol.html#method-Protocol-get_issues'><code>phr::Protocol$get_issues()</code></a></span></li>
   <li><span class="pkg-link" data-pkg="phr" data-topic="Protocol" data-id="get_tool_names"><a href='../../phr/html/Protocol.html#method-Protocol-get_tool_names'><code>phr::Protocol$get_tool_names()</code></a></span></li>
@@ -242,7 +241,7 @@ protocol$.tools_table_df
 \subsection{\code{IPHRAProtocol$new()}}{
   Creates a new IPHRAProtocol object.
 
-An \code{\link{ANAFramework}} is automatically created and stored in
+An \code{\link{ANAFramework}} (defined in this package) is automatically created and stored in
 \code{self$framework}.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}

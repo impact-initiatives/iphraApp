@@ -46,18 +46,18 @@
 #'   \item{\code{.tool_latrine_observation}}{Logical flag indicating if a latrine observation tool is registered.}
 #'   \item{\code{.tool_water_point_observation}}{Logical flag indicating if a water point observation tool is registered.}
 #'   \item{\code{.ind_ecfies}}{Logical flag indicating if ECFIES indicator (10801) is included.}
-#'   \item{\code{.ind_iycfe}}{Logical flag indicating if IYCF-E indicator (10802) is included.}
-#'   \item{\code{.ind_measles_vaccination}}{Logical flag indicating if measles vaccination indicator (14304) is included.}
+#'   \item{\code{.ind_iycfe}}{Logical flag indicating if IYCF-E indicator (10901) is included.}
+#'   \item{\code{.ind_measles_vaccination}}{Logical flag indicating if measles vaccination indicator (14704) is included.}
 #'   \item{\code{.ind_muac_children}}{Logical flag indicating if MUAC children indicator (10701) is included.}
 #'   \item{\code{.ind_muac_women}}{Logical flag indicating if MUAC women indicator (10702) is included.}
-#'   \item{\code{.ind_vitamin_a_coverage}}{Logical flag indicating if vitamin A coverage indicator (14305) is included.}
+#'   \item{\code{.ind_vitamin_a_coverage}}{Logical flag indicating if vitamin A coverage indicator (14705) is included.}
 #'   \item{\code{.ind_mortality}}{Logical flag indicating if mortality indicators (10501, 10502) are included.}
-#'   \item{\code{.ind_fcs}}{Logical flag indicating if FCS indicator (11205) is included.}
-#'   \item{\code{.ind_rcsi}}{Logical flag indicating if rCSI indicator (11202) is included.}
-#'   \item{\code{.ind_hhs}}{Logical flag indicating if HHS indicator (11201) is included.}
-#'   \item{\code{.ind_lcsi}}{Logical flag indicating if LCSI indicator (12301) is included.}
-#'   \item{\code{.ind_hwise}}{Logical flag indicating if HWISE indicator (11701) is included.}
-#'   \item{\code{.ind_lppd}}{Logical flag indicating if LPPD indicator (10901) is included.}
+#'   \item{\code{.ind_fcs}}{Logical flag indicating if FCS indicator (11502) is included.}
+#'   \item{\code{.ind_rcsi}}{Logical flag indicating if rCSI indicator (11402) is included.}
+#'   \item{\code{.ind_hhs}}{Logical flag indicating if HHS indicator (11401) is included.}
+#'   \item{\code{.ind_lcsi}}{Logical flag indicating if LCSI indicator (12701) is included.}
+#'   \item{\code{.ind_hwise}}{Logical flag indicating if HWISE indicator (12001) is included.}
+#'   \item{\code{.ind_lppd}}{Logical flag indicating if LPPD indicator (11001) is included.}
 #'   \item{\code{.tools_table_df}}{Data frame summarizing registered tools with sampling methods and sample sizes.}
 #'   \item{\code{.sample_table_df}}{Data frame of the nested sample table.}
 #'   \item{\code{.pillars_table_df}}{Data frame of framework pillars.}
@@ -106,7 +106,7 @@ IPHRAProtocol <- R6::R6Class(
     #' @description
     #' Creates a new IPHRAProtocol object.
     #'
-    #' An \code{\link{ANAFramework}} is automatically created and stored in
+    #' An \code{\link{ANAFramework}} (defined in this package) is automatically created and stored in
     #' \code{self$framework}.
     #'
     #' @param assessment_title Character. The title of the assessment.
@@ -123,14 +123,12 @@ IPHRAProtocol <- R6::R6Class(
         assessment_title = assessment_title,
         country_name = country_name,
         month_year = month_year,
-        framework_type = "ana",
-        reference_doc_filename = "reach_tor_iphra_template.docx"
+        framework = ANAFramework$new()
       )
 
       self$set(field = "..metadata", role = "assessment_title", value = assessment_title)
       self$set(field = "..metadata", role = "country_name", value = country_name)
       self$set(field = "..metadata", role = "month_year", value = month_year)
-      # self$set(field = "..metadata", role = "framework_type", value = "ana")
 
       phrutils::phr_message(
         ("IPHRAProtocol initialized."),
@@ -528,19 +526,19 @@ IPHRAProtocol <- R6::R6Class(
       }
       private$..household_has_any_indicator(c("10801"))
     },
-    #' @field .ind_iycfe Logical flag indicating if IYCF-E indicator (10802) is included.
+    #' @field .ind_iycfe Logical flag indicating if IYCF-E indicator (10901) is included.
     .ind_iycfe = function(value) {
       if (!missing(value)) {
         return(invisible(FALSE))
       }
-      private$..household_has_any_indicator(c("10802"))
+      private$..household_has_any_indicator(c("10901"))
     },
-    #' @field .ind_measles_vaccination Logical flag indicating if measles vaccination indicator (14304) is included.
+    #' @field .ind_measles_vaccination Logical flag indicating if measles vaccination indicator (14704) is included.
     .ind_measles_vaccination = function(value) {
       if (!missing(value)) {
         return(invisible(FALSE))
       }
-      private$..household_has_any_indicator(c("14304"))
+      private$..household_has_any_indicator(c("14704"))
     },
     #' @field .ind_muac_children Logical flag indicating if MUAC children indicator (10701) is included.
     .ind_muac_children = function(value) {
@@ -556,12 +554,12 @@ IPHRAProtocol <- R6::R6Class(
       }
       private$..household_has_any_indicator(c("10702"))
     },
-    #' @field .ind_vitamin_a_coverage Logical flag indicating if vitamin A coverage indicator (14305) is included.
+    #' @field .ind_vitamin_a_coverage Logical flag indicating if vitamin A coverage indicator (14705) is included.
     .ind_vitamin_a_coverage = function(value) {
       if (!missing(value)) {
         return(invisible(FALSE))
       }
-      private$..household_has_any_indicator(c("14305"))
+      private$..household_has_any_indicator(c("14705"))
     },
     #' @field .ind_mortality Logical flag indicating if mortality indicators (10501, 10502) are included.
     .ind_mortality = function(value) {
@@ -570,47 +568,47 @@ IPHRAProtocol <- R6::R6Class(
       }
       private$..household_has_any_indicator(c("10501", "10502"))
     },
-    #' @field .ind_fcs Logical flag indicating if FCS indicator (11205) is included.
+    #' @field .ind_fcs Logical flag indicating if FCS indicator (11502) is included.
     .ind_fcs = function(value) {
       if (!missing(value)) {
         return(invisible(FALSE))
       }
-      private$..household_has_any_indicator(c("11205"))
+      private$..household_has_any_indicator(c("11502"))
     },
-    #' @field .ind_rcsi Logical flag indicating if rCSI indicator (11202) is included.
+    #' @field .ind_rcsi Logical flag indicating if rCSI indicator (11402) is included.
     .ind_rcsi = function(value) {
       if (!missing(value)) {
         return(invisible(FALSE))
       }
-      private$..household_has_any_indicator(c("11202"))
+      private$..household_has_any_indicator(c("11402"))
     },
-    #' @field .ind_hhs Logical flag indicating if HHS indicator (11201) is included.
+    #' @field .ind_hhs Logical flag indicating if HHS indicator (11401) is included.
     .ind_hhs = function(value) {
       if (!missing(value)) {
         return(invisible(FALSE))
       }
-      private$..household_has_any_indicator(c("11201"))
+      private$..household_has_any_indicator(c("11401"))
     },
-    #' @field .ind_lcsi Logical flag indicating if LCSI indicator (12301) is included.
+    #' @field .ind_lcsi Logical flag indicating if LCSI indicator (12701) is included.
     .ind_lcsi = function(value) {
       if (!missing(value)) {
         return(invisible(FALSE))
       }
-      private$..household_has_any_indicator(c("12301"))
+      private$..household_has_any_indicator(c("12701"))
     },
-    #' @field .ind_hwise Logical flag indicating if HWISE indicator (11701) is included.
+    #' @field .ind_hwise Logical flag indicating if HWISE indicator (12001) is included.
     .ind_hwise = function(value) {
       if (!missing(value)) {
         return(invisible(FALSE))
       }
-      private$..household_has_any_indicator(c("11701"))
+      private$..household_has_any_indicator(c("12001"))
     },
-    #' @field .ind_lppd Logical flag indicating if LPPD indicator (10901) is included.
+    #' @field .ind_lppd Logical flag indicating if LPPD indicator (11001) is included.
     .ind_lppd = function(value) {
       if (!missing(value)) {
         return(invisible(FALSE))
       }
-      private$..household_has_any_indicator(c("10901"))
+      private$..household_has_any_indicator(c("11001"))
     },
 
     #' @field .tool_community_observation Logical flag indicating if a community observation tool is registered.
@@ -728,9 +726,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive / Random Walk",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              3 * sum(st$n_sites, na.rm = TRUE)
+              3 * sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -747,9 +745,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -766,9 +764,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -785,9 +783,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -804,9 +802,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -823,9 +821,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Transect Walk",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -842,9 +840,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Transect Walk",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -861,9 +859,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -880,9 +878,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -899,9 +897,9 @@ IPHRAProtocol <- R6::R6Class(
             `Sampling Method` = "Purposive",
             `Sample Size` = if (
               !is.null(st) &&
-                "n_sites" %in% names(st)
+                "n_psu" %in% names(st)
             ) {
-              sum(st$n_sites, na.rm = TRUE)
+              sum(st$n_psu, na.rm = TRUE)
             } else {
               NA_real_
             },
@@ -936,10 +934,10 @@ IPHRAProtocol <- R6::R6Class(
       }
 
       hh_codes <- tryCatch(
-        self$call(
+        self$get(
           field = "tools",
           role = "household",
-          member = "get_indicator_codes"
+          member = "..selected_indicator_codes"
         ),
         error = function(e) character(0)
       )
@@ -1647,10 +1645,10 @@ IPHRAProtocol <- R6::R6Class(
 
     ..build_kii_obs_tool_table = function(role, tool_label, ib, ob) {
       indicator_codes <- tryCatch(
-        self$call(
+        self$get(
           field = "tools",
           role = role,
-          member = "get_indicator_codes"
+          member = "..selected_indicator_codes"
         ),
         error = function(e) character(0)
       )
@@ -1689,31 +1687,19 @@ IPHRAProtocol <- R6::R6Class(
 
     # ── TOR generation private methods ─────────────────────────────────────
 
-    ..default_template_filenames = function() {
-      c(
-        "reach_tor_iphra_template.docx",
-        "reach_tor_template.docx",
-        "protocol_report_template.docx"
-      )
-    },
-    ..default_word_template_path = function() {
-      template_file <- "quarto_doc_revised_template.qmd"
-
-      template_path <- system.file(
-        "resources",
-        template_file,
-        package = "phr"
-      )
-
-      if (!nzchar(template_path) || !file.exists(template_path)) {
-        template_path <- file.path(
-          "inst",
-          "resources",
-          template_file
+    # Override phr's document registry so the "tor" export renders the
+    # iphraApp template (inst/resources) rather than phr's generic one.
+    ..document_registry = function() {
+      utils::modifyList(
+        super$..document_registry(),
+        list(
+          tor = list(
+            template = "quarto_doc_revised_template.qmd",
+            package = "iphraApp",
+            format = "docx"
+          )
         )
-      }
-
-      template_path
+      )
     }
   )
 )

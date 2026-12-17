@@ -20,6 +20,7 @@ Imports:
     htmlwidgets,
     jsonlite,
     phr,
+    phrshiny,
     phrutils,
     pkgload,
     R6,
@@ -28,17 +29,15 @@ Imports:
     rlang,
     sf,
     shiny,
-    shinyBS,
     shinyFiles,
-    shinydashboard,
     shinyjs,
     shinyWidgets,
     sortable,
-    writexl,
-    zip
+    writexl
 Remotes:
     impact-initiatives/public_health_resources,
-    impact-initiatives/phrutils
+    impact-initiatives/phrutils,
+    phrshiny=impact-initiatives/phr_shiny@develop
 Encoding: UTF-8
 LazyData: true
 Config/roxygen2/version: 8.1.0
