@@ -1567,7 +1567,7 @@ if (params$general_survey & !params$individual_survey & !params$rate_survey) {
 if (params$individual_survey & !params$rate_survey) {
   cat(
     glue::glue(
-      "Individual and household sample size calculations were done in {params$r_version} and made using a 95% confidence level and the following sampling parameters summarized in the table below for the indicator {ind_indicator}, resulting in a final sample size of {params$sample_size_ind_persons} individuals and {params$sample_size_ind_households} households. \n\n"
+      "Individual and household sample size calculations were done in {params$r_version} and made using a 95% confidence level and the following sampling parameters summarized in the table below for the indicator {params$ind_indicator}, resulting in a final sample size of {params$sample_size_ind_persons} individuals and {params$sample_size_ind_hh} households. \n\n"
     )
   )
 }
@@ -2093,48 +2093,60 @@ cat(glue::glue(
 ```{r tool_pillar_subpillar_table}
 #| results: asis
 
-if (params$tool_community_kii) {
-  
-cat(table_caption("ANA Pillars and Sub-Pillars in Key Informant Tools"))
+# Safeguard: any problem building this table yields blank output instead of
+# stopping the whole render.
+ft_kii <- NULL
 
-tool_inputs <- params$kii_pillars_table_df
+if (isTRUE(params$tool_community_kii)) {
 
-if (is.list(tool_inputs) && !is.data.frame(tool_inputs)) {
-  tool_inputs <- as.data.frame(tool_inputs, stringsAsFactors = FALSE)
+  ft_kii <- tryCatch({
+
+    tool_inputs <- params$kii_pillars_table_df
+
+    if (is.list(tool_inputs) && !is.data.frame(tool_inputs)) {
+      tool_inputs <- as.data.frame(tool_inputs, stringsAsFactors = FALSE)
+    }
+
+    # An empty table is serialized by Quarto as an empty list (no columns)
+    if (!is.data.frame(tool_inputs) ||
+        nrow(tool_inputs) == 0L ||
+        !all(c("Tool", "Pillar") %in% names(tool_inputs))) {
+      NULL
+    } else {
+
+      tool_inputs <- tool_inputs[order(tool_inputs$Tool, tool_inputs$Pillar), ]
+
+      ft <- flextable::flextable(tool_inputs)
+
+      ft <- flextable::font(ft, fontname = "Arial Narrow", part = "all")
+      ft <- flextable::fontsize(ft, size = 9, part = "all")
+
+      ft <- flextable::bold(ft, part = "header")
+      ft <- flextable::bg(ft, bg = "#EE5859", part = "header")
+      ft <- flextable::color(ft, color = "white", part = "header")
+
+      ft <- flextable::align(ft, align = "left", part = "all")
+      ft <- flextable::valign(ft, valign = "top", part = "all")
+      ft <- flextable::padding(ft, padding = 4, part = "all")
+      ft <- flextable::line_spacing(ft, space = 0.9, part = "all")
+
+      ft <- flextable::border_outer(ft, part = "all")
+      ft <- flextable::border_inner_h(ft, part = "body")
+      ft <- flextable::border_inner_v(ft, part = "all")
+
+      ft <- flextable::merge_v(ft, j = c("Tool", "Pillar"))
+
+      ft <- flextable::autofit(ft)
+      ft <- flextable::fit_to_width(ft, max_width = 7)
+      ft
+    }
+  }, error = function(e) NULL)
 }
 
-tool_inputs <- tool_inputs[
-  order(tool_inputs$Tool, tool_inputs$Pillar),
-]
-
-ft <- flextable::flextable(tool_inputs)
-
-ft <- flextable::font(ft, fontname = "Arial Narrow", part = "all")
-ft <- flextable::fontsize(ft, size = 9, part = "all")
-
-ft <- flextable::bold(ft, part = "header")
-ft <- flextable::bg(ft, bg = "#EE5859", part = "header")
-ft <- flextable::color(ft, color = "white", part = "header")
-
-ft <- flextable::align(ft, align = "left", part = "all")
-ft <- flextable::valign(ft, valign = "top", part = "all")
-ft <- flextable::padding(ft, padding = 4, part = "all")
-ft <- flextable::line_spacing(ft, space = 0.9, part = "all")
-
-ft <- flextable::border_outer(ft, part = "all")
-ft <- flextable::border_inner_h(ft, part = "body")
-ft <- flextable::border_inner_v(ft, part = "all")
-
-ft <- flextable::merge_v(ft, j = c("Tool", "Pillar"))
-
-ft <- flextable::font(ft, fontname = "Arial Narrow", part = "all")
-ft <- flextable::autofit(ft)
-ft <- flextable::fit_to_width(ft, max_width = 7)
-
-ft
-
-} 
-
+if (!is.null(ft_kii)) {
+  cat(table_caption("ANA Pillars and Sub-Pillars in Key Informant Tools"))
+  ft_kii
+}
 
 ```
 
