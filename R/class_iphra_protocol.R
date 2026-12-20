@@ -1688,6 +1688,19 @@ IPHRAProtocol <- R6::R6Class(
         all.x = TRUE
       )
 
+      # No matching indicators/objectives for this tool: return an empty table
+      # (a length-1 Tool against 0-length columns makes data.frame() error with
+      # "arguments imply differing number of rows: 1, 0").
+      if (nrow(table) == 0) {
+        return(data.frame(
+          Tool = character(0),
+          Pillar = character(0),
+          `Sub-Pillar` = character(0),
+          check.names = FALSE,
+          stringsAsFactors = FALSE
+        ))
+      }
+
       unique(
         data.frame(
           Tool = tool_label,
